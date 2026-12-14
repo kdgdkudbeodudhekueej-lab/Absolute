@@ -25,6 +25,10 @@ local DestroyLine_New = GrabEvents:WaitForChild("DestroyGrabLine")
 local ExtendGrabLineRemote = GrabEvents:WaitForChild("ExtendGrabLine")
 local PlayerScripts = LocalPlayer:WaitForChild("PlayerScripts")
 
+local Stats = game:GetService("Stats")
+local TweenService = game:GetService("TweenService")
+local UserInputServiceWM = game:GetService("UserInputService")
+
 local function getChar()
     local char = LocalPlayer.Character
     if not char then return end
@@ -1028,7 +1032,9 @@ end
 local autoAntiLagConn = GrabEvents.CreateGrabLine.OnClientEvent:Connect(function(who, _, cf)
     if not autoAntiLagEnabled or antiLagEnabled then return end
     if typeof(cf) ~= "CFrame" then return end
-    if (Workspace.SpawnLocation.Position - cf.Position).Magnitude <= 100000 then return end
+    local spawnLoc = Workspace:FindFirstChild("SpawnLocation")
+    if not spawnLoc then return end
+    if (spawnLoc.Position - cf.Position).Magnitude <= 100000 then return end
 
     local target = Players:FindFirstChild(tostring(who))
     if not target or target == LocalPlayer then return end
@@ -1949,82 +1955,6 @@ end
 Players.PlayerAdded:Connect(updateTargetDropdown)
 Players.PlayerRemoving:Connect(updateTargetDropdown)
 
-local MenuBox = SettingsTab:AddLeftGroupbox("Menu", "wrench")
-MenuBox:AddButton("Unload", function()
-    Library:Unload()
-end)
-
-local WatermarkBox = SettingsTab:AddLeftGroupbox("Watermark", "monitor")
-
-WatermarkBox:AddToggle("WatermarkEnabled", {
-    Text = "Show Watermark",
-    Default = true,
-    Callback = function(v)
-        WatermarkFrame.Visible = v
-    end
-})
-
-ThemeManager:SetLibrary(Library)
-SaveManager:SetLibrary(Library)
-SaveManager:IgnoreThemeSettings()
-ThemeManager:SetFolder("MiniScript")
-SaveManager:SetFolder("MiniScript/Configs")
-SaveManager:BuildConfigSection(SettingsTab)
-ThemeManager:ApplyToTab(SettingsTab)
-
-local charConn = LocalPlayer.CharacterAdded:Connect(function()
-    task.wait(0.5)
-    antiGrabActive = false
-    if antiGrabEnabled then runAntiGrab() end
-end)
-
-local teleportConn = LocalPlayer.OnTeleport:Connect(function()
-    ToggleAntiGrab(false)
-    ToggleAntiExplosion(false)
-    ToggleGucciAntiGrab(false)
-    ToggleAntiBlobman(false)
-    StopAntiKick()
-    StopAntiNet()
-    StopLoopRagdoll()
-    ToggleStickyESP(false)
-    stopKick()
-    ToggleAntiLag(false)
-    StopAutoAntiLag()
-    StopLineLag()
-    StopPacketLag()
-end)
-
-Library:OnUnload(function()
-    SetThirdPerson(false)
-    SetFOV(false)
-    fovConn:Disconnect()
-    pcldEnabled = false
-    clearPCLD()
-    ToggleAntiGrab(false)
-    ToggleAntiExplosion(false)
-    ToggleGucciAntiGrab(false)
-    ToggleAntiBlobman(false)
-    StopAntiKick()
-    StopAntiNet()
-    StopLoopRagdoll()
-    ToggleStickyESP(false)
-    stopKick()
-    ToggleAntiLag(false)
-    StopAutoAntiLag()
-    StopLineLag()
-    StopPacketLag()
-    autoAntiLagConn:Disconnect()
-    heldConn:Disconnect()
-    charConn:Disconnect()
-    teleportConn:Disconnect()
-end)
-
-Library.ToggleKeybind = Enum.KeyCode.RightShift
-
-local Stats = game:GetService("Stats")
-local TweenService = game:GetService("TweenService")
-local UserInputServiceWM = game:GetService("UserInputService")
-
 local WatermarkGui = Instance.new("ScreenGui")
 WatermarkGui.Name = "WatermarkGui"
 WatermarkGui.ResetOnSpawn = false
@@ -2154,3 +2084,77 @@ task.spawn(function()
         end
     end
 end)
+
+local MenuBox = SettingsTab:AddLeftGroupbox("Menu", "wrench")
+MenuBox:AddButton("Unload", function()
+    Library:Unload()
+end)
+
+local WatermarkBox = SettingsTab:AddLeftGroupbox("Watermark", "monitor")
+
+WatermarkBox:AddToggle("WatermarkEnabled", {
+    Text = "Show Watermark",
+    Default = true,
+    Callback = function(v)
+        if WatermarkFrame then
+            WatermarkFrame.Visible = v
+        end
+    end
+})
+
+ThemeManager:SetLibrary(Library)
+SaveManager:SetLibrary(Library)
+SaveManager:IgnoreThemeSettings()
+ThemeManager:SetFolder("MiniScript")
+SaveManager:SetFolder("MiniScript/Configs")
+SaveManager:BuildConfigSection(SettingsTab)
+ThemeManager:ApplyToTab(SettingsTab)
+
+local charConn = LocalPlayer.CharacterAdded:Connect(function()
+    task.wait(0.5)
+    antiGrabActive = false
+    if antiGrabEnabled then runAntiGrab() end
+end)
+
+local teleportConn = LocalPlayer.OnTeleport:Connect(function()
+    ToggleAntiGrab(false)
+    ToggleAntiExplosion(false)
+    ToggleGucciAntiGrab(false)
+    ToggleAntiBlobman(false)
+    StopAntiKick()
+    StopAntiNet()
+    StopLoopRagdoll()
+    ToggleStickyESP(false)
+    stopKick()
+    ToggleAntiLag(false)
+    StopAutoAntiLag()
+    StopLineLag()
+    StopPacketLag()
+end)
+
+Library:OnUnload(function()
+    SetThirdPerson(false)
+    SetFOV(false)
+    fovConn:Disconnect()
+    pcldEnabled = false
+    clearPCLD()
+    ToggleAntiGrab(false)
+    ToggleAntiExplosion(false)
+    ToggleGucciAntiGrab(false)
+    ToggleAntiBlobman(false)
+    StopAntiKick()
+    StopAntiNet()
+    StopLoopRagdoll()
+    ToggleStickyESP(false)
+    stopKick()
+    ToggleAntiLag(false)
+    StopAutoAntiLag()
+    StopLineLag()
+    StopPacketLag()
+    autoAntiLagConn:Disconnect()
+    heldConn:Disconnect()
+    charConn:Disconnect()
+    teleportConn:Disconnect()
+end)
+
+Library.ToggleKeybind = Enum.KeyCode.RightShift
