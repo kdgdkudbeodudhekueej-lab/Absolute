@@ -1003,10 +1003,6 @@ local function StopAntiNet()
     antiNetToy = nil
 end
 
--- ============================================================
--- Anti-Lag / Auto Anti-Lag (straight from nile, not Resopaste)
--- ============================================================
-
 local antiLagEnabled = false
 local autoAntiLagEnabled = true
 
@@ -1015,7 +1011,6 @@ local function ApplyAntiLag(Value)
     if cm then cm.Enabled = not Value end
 
     if Value then
-        -- one-shot cleanup of any GrabParts folder already stuck on other players
         for _, p in ipairs(Players:GetPlayers()) do
             if p ~= LocalPlayer and p.Character then
                 local gp = p.Character:FindFirstChild("GrabParts")
@@ -1030,8 +1025,6 @@ local function ToggleAntiLag(Value)
     ApplyAntiLag(Value)
 end
 
--- Watches incoming CreateGrabLine events. If someone else gets hit with a
--- line far from spawn (a line-lag attack in progress), auto-enables Anti-Lag.
 local autoAntiLagConn = GrabEvents.CreateGrabLine.OnClientEvent:Connect(function(who, _, cf)
     if not autoAntiLagEnabled or antiLagEnabled then return end
     if typeof(cf) ~= "CFrame" then return end
@@ -1053,10 +1046,6 @@ end)
 local function StopAutoAntiLag()
     autoAntiLagEnabled = false
 end
-
--- ============================================================
--- Line Lag / Packet Lag (goes under Server)
--- ============================================================
 
 local lineLagEnabled = false
 local lineLagTask = nil
@@ -1812,6 +1801,81 @@ local dropdown = TargetBox:AddDropdown("TargetPlayer", {
     Default = 1,
     Callback = function(v) selected.kickPlayer = playerFromString(v) end,
 })
+
+local notifySettings = {
+    TargetLeft = true,
+    TargetKicked = true,
+    AllLeft = false,
+    AllKicked = false,
+}
+
+local NotifyBox = SettingsTab:AddRightGroupbox("Notifications", "bell")
+
+NotifyBox:AddToggle("TargetLeftNotify", {
+    Text = "Target Left The Game",
+    Default = true,
+    Callback = function(v) notifySettings.TargetLeft = v end
+})
+
+NotifyBox:AddToggle("TargetKickedNotify", {
+    Text = "Target Has Been Kicked",
+    Default = true,
+    Callback = function(v) notifySettings.TargetKicked = v end
+})
+
+NotifyBox:AddDivider()
+
+NotifyBox:AddToggle("AllLeftNotify", {
+    Text = "All Players Left The Game",
+    Default = false,
+    Callback = function(v) notifySettings.AllLeft = v end
+})
+
+NotifyBox:AddToggle("AllKickedNotify", {
+    Text = "All Players Has Been Kicked",
+    Default = false,
+    Callback = function(v) notifySettings.AllKicked = v end
+})
+
+Players.PlayerRemoving:Connect(function(player)
+    task.wait(0.2)
+    local kicked = Workspace:FindFirstChild("BlackHoleKick") ~= nil
+    local isTarget = (selected.kickPlayer == player)
+
+    if isTarget then
+        if kicked and notifySettings.TargetKicked then
+            Library:Notify({
+                Title = "Target",
+                Description = player.DisplayName .. " (" .. player.Name .. ") has been kicked",
+                Time = 3,
+            })
+        elseif not kicked and notifySettings.TargetLeft then
+            Library:Notify({
+                Title = "Target",
+                Description = player.DisplayName .. " (" .. player.Name .. ") left the game",
+                Time = 3,
+            })
+        end
+    else
+        if kicked and notifySettings.AllKicked then
+            Library:Notify({
+                Title = "Kick Notify",
+                Description = player.DisplayName .. " (" .. player.Name .. ") has been kicked",
+                Time = 3,
+            })
+        elseif not kicked and notifySettings.AllLeft then
+            Library:Notify({
+                Title = "Leave Notify",
+                Description = player.DisplayName .. " (" .. player.Name .. ") left the game",
+                Time = 3,
+            })
+        end
+    end
+
+    if isTarget then
+        selected.kickPlayer = nil
+    end
+end)
 
 MainToggle = KickBox:AddToggle("EnableKick", {
     Text = "Enable Kick",
